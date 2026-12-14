@@ -1,0 +1,15 @@
+ListPulse / 列表脉搏
+Copyright (c) 2026 LiuLiu-QAQ. All rights reserved.
+
+This project is currently released under an All Rights Reserved license.
+No permission is granted to copy, modify, redistribute, sublicense, or sell
+the source code or compiled binaries without prior written permission from the
+copyright holder.
+
+The file LICENSE-FORGE.txt contains the license notice shipped with the
+Minecraft Forge MDK and applies to the Forge-derived template code, not to the
+ListPulse-specific source code.
+
+If you intend to publish ListPulse under an open-source license, replace this
+file and the `mod_license` value in gradle.properties before creating a public
+release.

@@ -1,0 +1,32 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+.analysis
+*.jar.old
+*TEMPscoreboard.txt
+*TEMPserverscoreboard.txt
+
+# local release artifact; upload the jar as a release asset instead
+/ListPulse-Forge-*.jar
+
+# Files from Forge MDK
+forge*changelog.txt

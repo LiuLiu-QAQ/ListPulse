@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "io.github.liuliu_qaq.listpulse.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "listpulse.refmap.json",
+  "mixins": [
+    "ServerGamePacketListenerImplMixin",
+    "FishingHookMixin"
+  ],
+  "client": [
+    "PlayerTabOverlayInvoker",
+    "PlayerTabOverlayMixin"
+  ],
+  "minVersion": "0.8"
+}
