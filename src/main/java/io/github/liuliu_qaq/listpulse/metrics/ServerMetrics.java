@@ -2,6 +2,8 @@ package io.github.liuliu_qaq.listpulse.metrics;
 
 import io.github.liuliu_qaq.listpulse.ListPulseMod;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 
 public record ServerMetrics(
         double tps,
@@ -10,7 +12,9 @@ public record ServerMetrics(
         long maxMemory,
         int onlinePlayers,
         int maxPlayers,
-        long uptimeMillis
+        long uptimeMillis,
+        int loadedChunks,
+        int entityCount
 ) {
     public static ServerMetrics capture(MinecraftServer server) {
         double mspt = Math.max(0.0, server.getAverageTickTime());
@@ -23,6 +27,15 @@ public record ServerMetrics(
             maxMemory = runtime.totalMemory();
         }
 
+        int loadedChunks = 0;
+        int entityCount = 0;
+        for (ServerLevel level : server.getAllLevels()) {
+            loadedChunks += level.getChunkSource().getLoadedChunksCount();
+            for (Entity ignored : level.getAllEntities()) {
+                entityCount++;
+            }
+        }
+
         long uptimeMillis = Math.max(0L, System.currentTimeMillis() - ListPulseMod.startTime());
         return new ServerMetrics(
                 tps,
@@ -31,7 +44,9 @@ public record ServerMetrics(
                 maxMemory,
                 server.getPlayerCount(),
                 server.getMaxPlayers(),
-                uptimeMillis
+                uptimeMillis,
+                loadedChunks,
+                entityCount
         );
     }
 

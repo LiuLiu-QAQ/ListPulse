@@ -2,6 +2,7 @@ package io.github.liuliu_qaq.listpulse.welcome;
 
 import io.github.liuliu_qaq.listpulse.ListPulseMod;
 import io.github.liuliu_qaq.listpulse.config.ListPulseConfig;
+import io.github.liuliu_qaq.listpulse.i18n.ListPulseMessages;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -35,7 +36,7 @@ public final class WelcomeService {
     }
 
     private static MutableComponent buildMessage(MinecraftServer server, String version) {
-        String template = ListPulseConfig.welcomeMessage;
+        String template = ListPulseConfig.welcomeMessage.replace("\\n", "\n");
         Matcher matcher = PLACEHOLDER.matcher(template);
         MutableComponent message = Component.empty();
         int last = 0;
@@ -98,7 +99,7 @@ public final class WelcomeService {
                 .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/listpulse"))
                 .withHoverEvent(new HoverEvent(
                         HoverEvent.Action.SHOW_TEXT,
-                        Component.literal("点击输入 /listpulse")
+                        Component.literal(ListPulseMessages.get("welcome.cmd_hover"))
                 ));
         return Component.literal("/listpulse").withStyle(style);
     }
@@ -110,7 +111,7 @@ public final class WelcomeService {
                 .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, ListPulseConfig.welcomeLinkUrl))
                 .withHoverEvent(new HoverEvent(
                         HoverEvent.Action.SHOW_TEXT,
-                        Component.literal("按住 Ctrl 跳转至 GitHub 主页")
+                        Component.literal(ListPulseMessages.get("welcome.link_hover"))
                 ));
         return Component.literal("ListPulse " + version).withStyle(style);
     }

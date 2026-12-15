@@ -1,5 +1,7 @@
 package io.github.liuliu_qaq.listpulse.leaderboard;
 
+import io.github.liuliu_qaq.listpulse.config.ListPulseConfig;
+import io.github.liuliu_qaq.listpulse.i18n.ListPulseMessages;
 import net.minecraft.ChatFormatting;
 
 import java.util.Arrays;
@@ -7,28 +9,28 @@ import java.util.List;
 import java.util.Locale;
 
 public enum LeaderboardType {
-    ACTIVE("activation", "活跃榜", "总活跃时间", ChatFormatting.AQUA, Unit.HOURS),
-    FLIGHT("flight", "飞行榜", "总飞行距离", ChatFormatting.LIGHT_PURPLE, Unit.KM),
-    WALK("walk", "行走榜", "总行走距离", ChatFormatting.GREEN, Unit.KM),
-    DAMAGE("damage", "受伤榜", "总受伤", ChatFormatting.YELLOW, Unit.COUNT),
-    DEATHS("deaths", "死亡榜", "总死亡", ChatFormatting.DARK_RED, Unit.COUNT),
-    MINING("mining", "挖掘榜", "总挖掘", ChatFormatting.GRAY, Unit.COUNT),
-    FISHING("fishing", "钓鱼榜", "总钓鱼", ChatFormatting.BLUE, Unit.COUNT),
-    KILLS("kills", "击杀榜", "总击杀", ChatFormatting.RED, Unit.COUNT),
-    PLACEMENT("placement", "放置榜", "总放置", ChatFormatting.DARK_BLUE, Unit.COUNT),
-    TRADES("trades", "交易榜", "总交易", ChatFormatting.DARK_GREEN, Unit.COUNT),
-    TOTAL("total", "总积分榜", "", ChatFormatting.DARK_AQUA, Unit.COUNT);
+    ACTIVE("activation", "board.activation", "board.activation.total", ChatFormatting.AQUA, Unit.HOURS),
+    FLIGHT("flight", "board.flight", "board.flight.total", ChatFormatting.LIGHT_PURPLE, Unit.KM),
+    WALK("walk", "board.walk", "board.walk.total", ChatFormatting.GREEN, Unit.KM),
+    DAMAGE("damage", "board.damage", "board.damage.total", ChatFormatting.YELLOW, Unit.COUNT),
+    DEATHS("deaths", "board.deaths", "board.deaths.total", ChatFormatting.DARK_RED, Unit.COUNT),
+    MINING("mining", "board.mining", "board.mining.total", ChatFormatting.GRAY, Unit.COUNT),
+    FISHING("fishing", "board.fishing", "board.fishing.total", ChatFormatting.BLUE, Unit.COUNT),
+    KILLS("kills", "board.kills", "board.kills.total", ChatFormatting.RED, Unit.COUNT),
+    PLACEMENT("placement", "board.placement", "board.placement.total", ChatFormatting.DARK_BLUE, Unit.COUNT),
+    TRADES("trades", "board.trades", "board.trades.total", ChatFormatting.DARK_GREEN, Unit.COUNT),
+    TOTAL("total", "board.total", "", ChatFormatting.DARK_AQUA, Unit.COUNT);
 
     private final String id;
-    private final String title;
-    private final String totalLabel;
+    private final String titleKey;
+    private final String totalLabelKey;
     private final ChatFormatting color;
     private final Unit unit;
 
-    LeaderboardType(String id, String title, String totalLabel, ChatFormatting color, Unit unit) {
+    LeaderboardType(String id, String titleKey, String totalLabelKey, ChatFormatting color, Unit unit) {
         this.id = id;
-        this.title = title;
-        this.totalLabel = totalLabel;
+        this.titleKey = titleKey;
+        this.totalLabelKey = totalLabelKey;
         this.color = color;
         this.unit = unit;
     }
@@ -38,11 +40,11 @@ public enum LeaderboardType {
     }
 
     public String title() {
-        return title;
+        return ListPulseMessages.get(titleKey);
     }
 
     public String totalLabel() {
-        return totalLabel;
+        return totalLabelKey.isEmpty() ? "" : ListPulseMessages.get(totalLabelKey);
     }
 
     public ChatFormatting color() {
@@ -56,6 +58,10 @@ public enum LeaderboardType {
 
     public boolean totalBoard() {
         return this == TOTAL;
+    }
+
+    public boolean enabled() {
+        return !ListPulseConfig.isBoardDisabled(this.id);
     }
 
     public boolean decimalScoreboard() {
@@ -102,9 +108,24 @@ public enum LeaderboardType {
                 .orElse(ACTIVE);
     }
 
+    public static LeaderboardType firstEnabled() {
+        for (LeaderboardType type : values()) {
+            if (type.enabled()) {
+                return type;
+            }
+        }
+        return TOTAL;
+    }
+
     public static List<LeaderboardType> playerBoards() {
         return Arrays.stream(values())
                 .filter(type -> !type.totalBoard())
+                .toList();
+    }
+
+    public static List<LeaderboardType> enabledPlayerBoards() {
+        return Arrays.stream(values())
+                .filter(type -> !type.totalBoard() && type.enabled())
                 .toList();
     }
 

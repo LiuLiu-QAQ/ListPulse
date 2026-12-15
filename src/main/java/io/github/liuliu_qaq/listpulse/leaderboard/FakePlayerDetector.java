@@ -5,6 +5,9 @@ import net.minecraft.world.scores.PlayerTeam;
 
 import java.lang.reflect.Method;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class FakePlayerDetector {
     private static final String[] FAKE_CLASS_MARKERS = {
@@ -25,6 +28,9 @@ public final class FakePlayerDetector {
             "carpet:"
     };
 
+    private static final Map<Class<?>, Optional<Method>> IS_FAKE_METHOD_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Boolean> FAKE_CLASS_CACHE = new ConcurrentHashMap<>();
+
     private FakePlayerDetector() {
     }
 
@@ -33,18 +39,12 @@ public final class FakePlayerDetector {
             return true;
         }
 
-        try {
-            Method method = player.getClass().getMethod("isFakePlayer");
-            Object result = method.invoke(player);
-            if (result instanceof Boolean fake && fake) {
-                return true;
-            }
-        } catch (ReflectiveOperationException ignored) {
-            // Older Forge/Carpet ports do not expose this method.
+        if (invokeIsFakePlayer(player)) {
+            return true;
         }
 
-        if (containsFakeMarker(player.getClass().getName())
-                || containsFakeMarker(player.connection.getClass().getName())) {
+        if (isFakeClass(player.getClass())
+                || (player.connection != null && isFakeClass(player.connection.getClass()))) {
             return true;
         }
 
@@ -67,6 +67,29 @@ public final class FakePlayerDetector {
 
     public static boolean isAggregateName(String name) {
         return name != null && name.startsWith("总");
+    }
+
+    private static boolean invokeIsFakePlayer(ServerPlayer player) {
+        Optional<Method> method = IS_FAKE_METHOD_CACHE.computeIfAbsent(player.getClass(), clazz -> {
+            try {
+                return Optional.of(clazz.getMethod("isFakePlayer"));
+            } catch (ReflectiveOperationException ignored) {
+                return Optional.empty();
+            }
+        });
+        if (method.isEmpty()) {
+            return false;
+        }
+        try {
+            Object result = method.get().invoke(player);
+            return result instanceof Boolean fake && fake;
+        } catch (ReflectiveOperationException ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isFakeClass(Class<?> clazz) {
+        return FAKE_CLASS_CACHE.computeIfAbsent(clazz, target -> containsFakeMarker(target.getName()));
     }
 
     private static boolean containsFakeMarker(String value) {

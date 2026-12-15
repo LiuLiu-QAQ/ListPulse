@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin {
     @Shadow
-    public ServerPlayer f_9743_;
+    public ServerPlayer player;
 
     @Inject(method = "handlePong", at = @At("HEAD"))
     private void listpulse$handlePong(ServerboundPongPacket packet, CallbackInfo ci) {
-        PingService.onPong(this.f_9743_, packet.getId());
+        PingService.onPong(this.player, packet.getId());
     }
 }

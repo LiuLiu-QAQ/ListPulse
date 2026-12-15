@@ -17,17 +17,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundTabListPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.Scoreboard;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
@@ -81,10 +83,11 @@ public final class ListPulseMod {
         }
         updateTicks = 0;
 
-        ServerMetrics metrics = ServerMetrics.capture(server);
         if (server.getPlayerList().getPlayers().isEmpty()) {
             return;
         }
+
+        ServerMetrics metrics = ServerMetrics.capture(server);
         if (ListPulseConfig.headerFormat.isEmpty() && ListPulseConfig.footerFormat.isEmpty()) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (FOOTER_VISIBLE.remove(player.getUUID())) {
@@ -105,8 +108,10 @@ public final class ListPulseMod {
 
     @SubscribeEvent
     public void onServerStarted(ServerStartedEvent event) {
-        LeaderboardSavedData data = LeaderboardSavedData.get(event.getServer());
-        FzLeaderboardImporter.importIfNeeded(event.getServer(), data);
+        MinecraftServer server = event.getServer();
+        LeaderboardSavedData data = LeaderboardSavedData.get(server);
+        FzLeaderboardImporter.importIfNeeded(server, data);
+        checkScoreboardConflicts(server);
     }
 
     @SubscribeEvent
@@ -137,7 +142,11 @@ public final class ListPulseMod {
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
         ListPulsePlayerStore.save();
+        PingService.onServerStopping();
+        LeaderboardDisplayService.onServerStopping();
+        ListPulseCommand.clearConfirmations();
         FOOTER_VISIBLE.clear();
+        updateTicks = 0;
     }
 
     public static void refreshFooter(ServerPlayer player) {
@@ -151,16 +160,64 @@ public final class ListPulseMod {
         sendFooter(player, ServerMetrics.capture(player.server));
     }
 
+    public static void refreshAllFooters(MinecraftServer server) {
+        if (server == null || server.getPlayerList().getPlayers().isEmpty()) {
+            return;
+        }
+        ServerMetrics metrics = ServerMetrics.capture(server);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (!ListPulseConfig.enabled || !ListPulsePlayerStore.footerEnabled(player)
+                    || (ListPulseConfig.headerFormat.isEmpty() && ListPulseConfig.footerFormat.isEmpty())) {
+                if (FOOTER_VISIBLE.remove(player.getUUID())) {
+                    clearFooter(player);
+                }
+            } else {
+                sendFooter(player, metrics);
+            }
+        }
+    }
+
+    private static void checkScoreboardConflicts(MinecraftServer server) {
+        if (!ListPulseConfig.conflictWarnings || !ListPulseConfig.boardEnabled) {
+            return;
+        }
+        Scoreboard scoreboard = server.getScoreboard();
+        Objective sidebar = scoreboard.getDisplayObjective(Scoreboard.DISPLAY_SLOT_SIDEBAR);
+        if (sidebar != null && sidebar.getName().startsWith("fzsd.")) {
+            LOGGER.warn(
+                    "Detected active FZ sidebar objective '{}' alongside ListPulse leaderboard. "
+                            + "Disable FZ's sidebar or set boardEnabled = false in listpulse-common.toml to avoid conflicts.",
+                    sidebar.getName()
+            );
+        }
+        for (int slot = Scoreboard.DISPLAY_SLOT_TEAMS_SIDEBAR_START;
+             slot <= Scoreboard.DISPLAY_SLOT_TEAMS_SIDEBAR_END;
+             slot++) {
+            Objective teamSidebar = scoreboard.getDisplayObjective(slot);
+            if (teamSidebar != null && teamSidebar.getName().startsWith("fzsd.")) {
+                LOGGER.warn(
+                        "Detected active FZ team sidebar objective '{}' (slot {}). "
+                                + "ListPulse clears team sidebars for viewers; disable FZ's sidebar module if unintended.",
+                        teamSidebar.getName(),
+                        slot
+                );
+                break;
+            }
+        }
+    }
+
     private static void sendFooter(ServerPlayer player, ServerMetrics metrics) {
         String header = TabFooterFormatter.format(
                 ListPulseConfig.headerFormat,
                 metrics,
+                player,
                 player.latency,
                 ListPulseConfig.useColors
         );
         String footer = TabFooterFormatter.format(
                 ListPulseConfig.footerFormat,
                 metrics,
+                player,
                 player.latency,
                 ListPulseConfig.useColors
         );

@@ -1,6 +1,7 @@
 package io.github.liuliu_qaq.listpulse.leaderboard;
 
 import io.github.liuliu_qaq.listpulse.ListPulseMod;
+import io.github.liuliu_qaq.listpulse.config.ListPulseConfig;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,25 +12,30 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.scores.PlayerTeam;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingUseTotemEvent;
+import net.minecraftforge.event.entity.player.ItemFishedEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.TradeWithVillagerEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.lang.reflect.Method;
 
 @Mod.EventBusSubscriber(modid = ListPulseMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class LeaderboardTracker {
+    private static final int DIRTY_SYNC_INTERVAL_TICKS = 20;
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
+    private static int dirtyTicks;
 
     private LeaderboardTracker() {
     }
@@ -64,21 +70,27 @@ public final class LeaderboardTracker {
             flush(player);
         }
         SESSIONS.clear();
+        dirtyTicks = 0;
     }
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
+        if (event.phase != TickEvent.Phase.END || !ListPulseConfig.enabled) {
             return;
         }
         MinecraftServer server = event.getServer();
+        if (server == null || server.getPlayerList().getPlayers().isEmpty()) {
+            return;
+        }
         LeaderboardSavedData data = LeaderboardSavedData.get(server);
         long now = System.currentTimeMillis();
+        boolean updatedAny = false;
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (FakePlayerDetector.isFake(player)) {
                 continue;
             }
+            updatedAny = true;
             data.ensurePlayer(player);
             Session session = SESSIONS.computeIfAbsent(player.getUUID(), ignored -> new Session(
                     now,
@@ -111,95 +123,147 @@ public final class LeaderboardTracker {
             }
             session.updatePosition(player, dimension);
         }
-        data.setDirty();
+
+        if (updatedAny && ++dirtyTicks >= DIRTY_SYNC_INTERVAL_TICKS) {
+            dirtyTicks = 0;
+            data.setDirty();
+        }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onHurt(LivingHurtEvent event) {
+        if (!ListPulseConfig.enabled || event.isCanceled()) {
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer player
                 && !FakePlayerDetector.isFake(player)
                 && event.getAmount() > 0.0F) {
             stats(player).addDamageTaken(event.getAmount());
+            markDirty(player.server);
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
+        if (!ListPulseConfig.enabled || event.isCanceled()) {
+            return;
+        }
         LivingEntity victim = event.getEntity();
         if (victim instanceof ServerPlayer player) {
             if (FakePlayerDetector.isFake(player)) {
                 return;
             }
             stats(player).addDeath();
+            markDirty(player.server);
         }
 
         Killer killer = resolveKiller(event.getSource());
-        if (killer != null) {
+        if (killer != null && victim.getServer() != null) {
             LeaderboardSavedData data = LeaderboardSavedData.get(victim.getServer());
             if (killer.name() != null && !killer.name().isBlank()) {
                 data.stats(killer.name(), killer.uuid()).addKill();
             } else {
                 data.stats(killer.uuid()).addKill();
             }
+            data.setDirty();
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onTotem(LivingUseTotemEvent event) {
+        if (!ListPulseConfig.enabled || event.isCanceled()) {
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer player && !FakePlayerDetector.isFake(player)) {
             stats(player).addTotemUse();
+            markDirty(player.server);
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
+        if (!ListPulseConfig.enabled || event.isCanceled()) {
+            return;
+        }
         Player player = event.getPlayer();
-        if (player instanceof ServerPlayer serverPlayer
-                && !event.isCanceled()
-                && !FakePlayerDetector.isFake(serverPlayer)) {
+        if (player instanceof ServerPlayer serverPlayer && !FakePlayerDetector.isFake(serverPlayer)) {
             stats(serverPlayer).addMined();
+            markDirty(serverPlayer.server);
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!ListPulseConfig.enabled || event.isCanceled()) {
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer player
                 && !FakePlayerDetector.isFake(player)) {
             BlockState placed = event.getPlacedBlock();
             if (!placed.isAir()) {
                 stats(player).addPlaced();
+                markDirty(player.server);
             }
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onFish(ItemFishedEvent event) {
+        if (!ListPulseConfig.enabled || event.isCanceled() || event.getDrops().isEmpty()) {
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer player && !FakePlayerDetector.isFake(player)) {
+            stats(player).addFish();
+            markDirty(player.server);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onTrade(TradeWithVillagerEvent event) {
+        if (!ListPulseConfig.enabled) {
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer player
                 && !FakePlayerDetector.isFake(player)) {
             stats(player).addTrade();
+            markDirty(player.server);
+        }
+    }
+
+    public static void addPiglinBarter(ServerPlayer player) {
+        if (ListPulseConfig.enabled
+                && ListPulseConfig.includePiglinBarter
+                && player != null
+                && !FakePlayerDetector.isFake(player)) {
+            stats(player).addTrade();
+            markDirty(player.server);
         }
     }
 
     @SubscribeEvent
     public static void onTabListName(PlayerEvent.TabListNameFormat event) {
+        if (!ListPulseConfig.enabled || !ListPulseConfig.colorTabNames) {
+            return;
+        }
         if (!(event.getEntity() instanceof ServerPlayer player) || FakePlayerDetector.isFake(player)) {
             return;
         }
         LeaderboardType type = LeaderboardService.selected(player);
-        event.setDisplayName(Component.literal(player.getGameProfile().getName())
-                .withStyle(type.color()));
-    }
-
-    public static void addFish(ServerPlayer player) {
-        if (player != null && !FakePlayerDetector.isFake(player)) {
-            stats(player).addFish();
-        }
+        Component coloredName = Component.literal(player.getGameProfile().getName()).withStyle(type.color());
+        PlayerTeam team = player.server.getScoreboard().getPlayersTeam(player.getScoreboardName());
+        event.setDisplayName(team != null ? PlayerTeam.formatNameForTeam(team, coloredName) : coloredName);
     }
 
     private static PlayerStats stats(ServerPlayer player) {
         LeaderboardSavedData data = LeaderboardSavedData.get(player.server);
         data.ensurePlayer(player);
         return data.stats(player.getUUID());
+    }
+
+    private static void markDirty(MinecraftServer server) {
+        if (server != null) {
+            LeaderboardSavedData.get(server).setDirty();
+        }
     }
 
     private static Killer resolveKiller(DamageSource source) {

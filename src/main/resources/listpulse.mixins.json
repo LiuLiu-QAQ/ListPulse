@@ -5,7 +5,7 @@
   "refmap": "listpulse.refmap.json",
   "mixins": [
     "ServerGamePacketListenerImplMixin",
-    "FishingHookMixin"
+    "PiglinAiMixin"
   ],
   "client": [
     "PlayerTabOverlayInvoker",

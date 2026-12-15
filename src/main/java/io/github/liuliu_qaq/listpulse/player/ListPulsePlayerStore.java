@@ -60,7 +60,6 @@ public final class ListPulsePlayerStore {
             preferences = new Preferences();
             preferences.name = name;
             preferences.footerEnabled = ListPulseConfig.enabled;
-            preferences.boardEnabled = ListPulseConfig.boardEnabled;
             preferences.activePingEnabled = ListPulseConfig.activePing;
             PREFERENCES.put(key, preferences);
             save();
@@ -75,21 +74,12 @@ public final class ListPulsePlayerStore {
         return get(player).footerEnabled();
     }
 
-    public static boolean boardEnabled(ServerPlayer player) {
-        return get(player).boardEnabled();
-    }
-
     public static boolean activePingEnabled(ServerPlayer player) {
         return get(player).activePingEnabled();
     }
 
     public static void setFooterEnabled(ServerPlayer player, boolean enabled) {
         get(player).footerEnabled = enabled;
-        save();
-    }
-
-    public static void setBoardEnabled(ServerPlayer player, boolean enabled) {
-        get(player).boardEnabled = enabled;
         save();
     }
 
@@ -115,7 +105,6 @@ public final class ListPulsePlayerStore {
     public static final class Preferences {
         private String name = "";
         private Boolean footerEnabled;
-        private Boolean boardEnabled;
         private Boolean activePingEnabled;
 
         public Preferences() {
@@ -123,10 +112,6 @@ public final class ListPulsePlayerStore {
 
         public boolean footerEnabled() {
             return footerEnabled == null ? ListPulseConfig.enabled : footerEnabled;
-        }
-
-        public boolean boardEnabled() {
-            return boardEnabled == null ? ListPulseConfig.boardEnabled : boardEnabled;
         }
 
         public boolean activePingEnabled() {

@@ -8,6 +8,7 @@ public record LeaderboardSnapshot(
         String totalLabel,
         String totalValue,
         List<LeaderboardEntry> entries,
+        LeaderboardEntry personalEntry,
         int color,
         boolean showRanks,
         boolean totalBoard,

@@ -80,11 +80,29 @@ All notable changes to ListPulse are documented here.
 
 ## [Unreleased]
 
-### Planned
+### Added
 
-- More modded flight adapters for ATM9-specific jetpacks and gliders.
-- Piglin barter counting for the trade board.
-- Additional localization.
+- Piglin bartering support for the `trades` leaderboard (`includePiglinBarter` config and `/listpulse admin:piglin on|off`).
+- Optional Curios API reflection adapter and expanded modded flight equipment markers in `FlightDetector`.
+- Personal rank row (`showPersonalRank`) appended to the sidebar when the viewer is outside the top N.
+- Configurable disabled boards list (`disabledBoards`) and `/listpulse stats [player]` detailed stats command.
+- Leaderboard export command `/listpulse admin:export [json|csv]` writing to `config/listpulse-exports/`.
+- Server-side localization (`language = "zh_cn"` or `"en_us"`) and client GUI lang files (`zh_cn.json`, `en_us.json`).
+- Enhanced client config screen with inline Ping format, fallback color, auto-color toggle and instant validation.
+- 2-step confirmation (30s window) for dangerous admin resets (`admin:resetall`, `admin:resetboard`).
+- Brigadier Tab completion for `<board>`, `<player>`, and export `<format>` command arguments.
+- New Tab footer/header placeholders: `%entities%`, `%chunks%`, `%dimension%`, `%time%`, `%server_time%`, plus multi-line `\n` wrapping support and configurable metric color thresholds.
+- Startup conflict warnings for BetterPingDisplay (client) and active FZ sidebar objectives (server).
+
+### Changed
+
+- Replaced `FishingHookMixin` with Forge `ItemFishedEvent`, fixing fishing count accuracy.
+- Refactored `LeaderboardDisplayService` to use pure virtual packet objectives with per-player score diffing (no `scoreboard.dat` pollution, no packet flicker, respects `updateIntervalTicks`).
+- Enabled SpongePowered Mixin Gradle plugin for automatic refmap generation and replaced hardcoded SRG field names.
+- Preserved existing scoreboard team prefix/suffix when coloring Tab player names (`colorTabNames` config).
+- Improved `LeaderboardTracker` with `EventPriority.LOWEST`, canceled-event filtering, cached fake-player reflection, and throttled dirty marking.
+- `/listpulse reload` now immediately refreshes footers, sidebars and Tab names for all online players.
+- Removed unused legacy `BoardService`, `BoardEntry`, `sidebarTitle`, and duplicate player `boardEnabled` fields.
 
 ---
 
@@ -162,8 +180,26 @@ All notable changes to ListPulse are documented here.
 
 ## [未发布]
 
-### 计划
+### 新增
 
-- 为 ATM9 常见 Jetpack 和滑翔道具补充更多飞行适配。
-- 交易榜加入猪灵以物易物统计。
-- 增加更多本地化。
+- 交易榜支持猪灵以物易物统计（`includePiglinBarter` 配置项与 `/listpulse admin:piglin on|off`）。
+- 飞行识别新增 Curios 饰品栏反射兼容，并扩充常见模组飞行装备关键字。
+- 新增底部“我的排名”行（`showPersonalRank`），未进入前 N 名时自动展示自身排名与分数。
+- 支持通过 `disabledBoards` 禁用指定分榜，新增 `/listpulse stats [玩家]` 个人详情查询命令。
+- 新增 `/listpulse admin:export [json|csv]` 榜单数据导出命令，输出至 `config/listpulse-exports/`。
+- 新增服务端中英双语切换（`language = "zh_cn"` / `"en_us"`）与客户端 GUI 语言文件（`zh_cn.json`、`en_us.json`）。
+- 升级客户端设置界面，支持直接编辑 Ping 格式、自定义颜色、切换自动着色并实时校验保存。
+- 高危管理命令（`admin:resetall`、`admin:resetboard`）新增 30 秒二次确认防误触机制。
+- 所有命令的 `<board>`、`<player>`、`<format>` 参数补齐 Tab 自动补全。
+- Tab 页眉/页脚新增 `%entities%`、`%chunks%`、`%dimension%`、`%time%`、`%server_time%` 占位符，支持多行 `\n` 自动换行与自定义颜色阈值。
+- 新增启动冲突检测提示（客户端 BetterPingDisplay、服务端 FZ 侧边栏）。
+
+### 变更
+
+- 将 `FishingHookMixin` 替换为 Forge 原生 `ItemFishedEvent`，修复正常钓鱼不计数、钩生物反计数的 Bug。
+- 重构 `LeaderboardDisplayService` 为纯虚拟计分板发包 + 玩家级增量 Diff，不再污染 `scoreboard.dat`、消除闪烁并遵循 `updateIntervalTicks`。
+- 引入 SpongePowered Mixin Gradle 插件自动生成 refmap，移除硬编码 SRG 字段名。
+- Tab 名字染色新增 `colorTabNames` 开关，并保留玩家原有队伍前后缀。
+- 优化 `LeaderboardTracker`：使用 `EventPriority.LOWEST`、过滤已取消事件、缓存假人反射查询、节流标脏。
+- `/listpulse reload` 改为立即刷新全服玩家的页脚、侧边栏和 Tab 名字。
+- 清理历史遗留死代码（`BoardService`、`BoardEntry`）及冗余配置字段。

@@ -2,28 +2,44 @@ package io.github.liuliu_qaq.listpulse.leaderboard;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
 
+import java.lang.reflect.Method;
 import java.util.Locale;
+import java.util.Optional;
 
 public final class FlightDetector {
     private static final String[] FLIGHT_ITEM_MARKERS = {
             "jetpack",
             "jet_pack",
+            "hoverpack",
             "paraglider",
             "glider",
             "glide",
+            "elytra",
             "flight_tiara",
             "flugel_eye",
             "valkyrie_cape",
             "mekasuit_bodyarmor",
+            "mekasuit",
             "draconic_chestpiece",
             "wyvern_chestpiece",
             "chaotic_chestpiece",
+            "gravichestplate",
             "angel_ring",
-            "ring_of_flight"
+            "ring_of_flight",
+            "wings",
+            "broom",
+            "magic_carpet"
     };
+
+    private static volatile boolean curiosChecked;
+    private static volatile Method curiosGetInventoryMethod;
+    private static volatile Method curiosGetEquippedMethod;
 
     private FlightDetector() {
     }
@@ -75,7 +91,61 @@ public final class FlightDetector {
                 return true;
             }
         }
+        return hasCuriosFlightItem(player);
+    }
+
+    private static boolean hasCuriosFlightItem(ServerPlayer player) {
+        initCuriosReflection();
+        Method getInventory = curiosGetInventoryMethod;
+        Method getEquipped = curiosGetEquippedMethod;
+        if (getInventory == null || getEquipped == null) {
+            return false;
+        }
+        try {
+            Object lazyObj = getInventory.invoke(null, player);
+            if (!(lazyObj instanceof LazyOptional<?> lazy)) {
+                return false;
+            }
+            Optional<?> resolved = lazy.resolve();
+            if (resolved.isEmpty()) {
+                return false;
+            }
+            Object handlerObj = getEquipped.invoke(resolved.get());
+            if (!(handlerObj instanceof IItemHandler curios)) {
+                return false;
+            }
+            int slots = curios.getSlots();
+            for (int i = 0; i < slots; i++) {
+                if (isFlightItem(curios.getStackInSlot(i))) {
+                    return true;
+                }
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // Curios API mismatch or unavailable.
+        }
         return false;
+    }
+
+    private static void initCuriosReflection() {
+        if (curiosChecked) {
+            return;
+        }
+        synchronized (FlightDetector.class) {
+            if (curiosChecked) {
+                return;
+            }
+            try {
+                Class<?> curiosApi = Class.forName("top.theillusivec4.curios.api.CuriosApi");
+                Class<?> curiosHandler = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
+                curiosGetInventoryMethod = curiosApi.getMethod("getCuriosInventory", LivingEntity.class);
+                curiosGetEquippedMethod = curiosHandler.getMethod("getEquippedCurios");
+            } catch (ReflectiveOperationException ignored) {
+                curiosGetInventoryMethod = null;
+                curiosGetEquippedMethod = null;
+            } finally {
+                curiosChecked = true;
+            }
+        }
     }
 
     private static boolean isFlightItem(ItemStack stack) {

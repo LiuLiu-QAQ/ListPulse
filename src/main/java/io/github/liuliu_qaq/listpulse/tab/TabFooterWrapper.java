@@ -18,7 +18,7 @@ public final class TabFooterWrapper {
     }
 
     public static String wrap(String text, MinecraftServer server, boolean autoWrap, int fixedWidth, String separator) {
-        if (text == null || text.isEmpty() || text.indexOf('\n') >= 0) {
+        if (text == null || text.isEmpty()) {
             return text;
         }
 
@@ -27,7 +27,24 @@ public final class TabFooterWrapper {
             return text;
         }
 
-        if (separator == null || separator.isEmpty() || !text.contains(separator)) {
+        if (separator == null || separator.isEmpty()) {
+            return text;
+        }
+
+        if (text.indexOf('\n') >= 0) {
+            String[] rawLines = text.split("\n", -1);
+            List<String> wrappedLines = new ArrayList<>(rawLines.length);
+            for (String rawLine : rawLines) {
+                wrappedLines.add(wrapSingleLine(rawLine, maxWidth, separator));
+            }
+            return String.join("\n", wrappedLines);
+        }
+
+        return wrapSingleLine(text, maxWidth, separator);
+    }
+
+    private static String wrapSingleLine(String text, int maxWidth, String separator) {
+        if (text.isEmpty() || !text.contains(separator)) {
             return text;
         }
 

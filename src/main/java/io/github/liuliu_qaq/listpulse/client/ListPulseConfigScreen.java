@@ -1,6 +1,5 @@
 package io.github.liuliu_qaq.listpulse.client;
 
-import io.github.liuliu_qaq.listpulse.config.ListPulseConfig;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -10,11 +9,16 @@ import net.minecraft.network.chat.Component;
 public final class ListPulseConfigScreen extends Screen {
     private final Screen parent;
     private EditBox commandBox;
+    private EditBox pingFormatBox;
+    private EditBox pingColorBox;
     private Button pingTextButton;
     private Button pingBarsButton;
+    private Button pingAutoColorButton;
+    private Component statusFeedback = Component.empty();
+    private int statusFeedbackColor = 0x55FF55;
 
     public ListPulseConfigScreen(Screen parent) {
-        super(Component.literal("ListPulse 个人面板"));
+        super(Component.translatable("gui.listpulse.title"));
         this.parent = parent;
     }
 
@@ -25,58 +29,97 @@ public final class ListPulseConfigScreen extends Screen {
         this.commandBox = new EditBox(
                 this.font,
                 center - 150,
-                44,
+                34,
                 240,
                 20,
-                Component.literal("命令")
+                Component.translatable("gui.listpulse.command")
         );
         this.commandBox.setValue("/listpulse status");
         this.addRenderableWidget(this.commandBox);
         this.addRenderableWidget(Button.builder(
-                Component.literal("发送"),
+                Component.translatable("gui.listpulse.send"),
                 button -> sendCommand(this.commandBox.getValue())
-        ).bounds(center + 95, 44, 55, 20).build());
+        ).bounds(center + 95, 34, 55, 20).build());
 
-        addCommandButton(center - 140, 82, "状态", "/listpulse status");
-        addCommandButton(center - 45, 82, "管理员菜单", "/listpulse admin:menu");
-        addCommandButton(center + 50, 82, "重载配置", "/listpulse reload");
+        addCommandButton(center - 150, 62, "gui.listpulse.status", "/listpulse status", 72);
+        addCommandButton(center - 74, 62, "gui.listpulse.my_stats", "/listpulse stats", 72);
+        addCommandButton(center + 2, 62, "gui.listpulse.admin_menu", "/listpulse admin:menu", 72);
+        addCommandButton(center + 78, 62, "gui.listpulse.reload", "/listpulse reload", 72);
 
-        addCommandButton(center - 140, 108, "计分板开", "/listpulse board on");
-        addCommandButton(center - 45, 108, "计分板关", "/listpulse board off");
+        addCommandButton(center - 150, 88, "gui.listpulse.board_on", "/listpulse board on", 96);
+        addCommandButton(center - 48, 88, "gui.listpulse.board_off", "/listpulse board off", 96);
         this.addRenderableWidget(Button.builder(
-                Component.literal("关闭"),
+                Component.translatable("gui.listpulse.leaderboard_settings"),
+                button -> {
+                    if (this.minecraft != null) {
+                        this.minecraft.setScreen(new LeaderboardSettingsScreen(this));
+                    }
+                }
+        ).bounds(center + 54, 88, 96, 20).build());
+
+        addCommandButton(center - 150, 114, "gui.listpulse.footer_on", "/listpulse footer on", 96);
+        addCommandButton(center - 48, 114, "gui.listpulse.footer_off", "/listpulse footer off", 96);
+        this.addRenderableWidget(Button.builder(
+                Component.translatable("gui.listpulse.close"),
                 button -> this.onClose()
-        ).bounds(center + 50, 108, 90, 20).build());
+        ).bounds(center + 54, 114, 96, 20).build());
 
-        addCommandButton(center - 140, 134, "页脚开", "/listpulse footer on");
-        addCommandButton(center - 45, 134, "页脚关", "/listpulse footer off");
-        this.addRenderableWidget(Button.builder(
-                Component.literal("榜单设置"),
-                button -> this.minecraft.setScreen(new LeaderboardSettingsScreen(this))
-        ).bounds(center + 50, 134, 90, 20).build());
-
-        addCommandButton(center - 140, 160, "主动探测开", "/listpulse ping on");
-        addCommandButton(center - 45, 160, "主动探测关", "/listpulse ping off");
+        addCommandButton(center - 150, 140, "gui.listpulse.ping_on", "/listpulse ping on", 96);
+        addCommandButton(center - 48, 140, "gui.listpulse.ping_off", "/listpulse ping off", 96);
 
         this.pingTextButton = Button.builder(
                 Component.empty(),
                 button -> togglePingText()
-        ).bounds(center - 140, 186, 90, 20).build();
+        ).bounds(center - 150, 168, 96, 20).build();
         this.addRenderableWidget(this.pingTextButton);
 
         this.pingBarsButton = Button.builder(
                 Component.empty(),
                 button -> togglePingBars()
-        ).bounds(center - 45, 186, 90, 20).build();
+        ).bounds(center - 48, 168, 96, 20).build();
         this.addRenderableWidget(this.pingBarsButton);
+
+        this.pingAutoColorButton = Button.builder(
+                Component.empty(),
+                button -> togglePingAutoColor()
+        ).bounds(center + 54, 168, 96, 20).build();
+        this.addRenderableWidget(this.pingAutoColorButton);
+
+        this.pingFormatBox = new EditBox(
+                this.font,
+                center - 150,
+                204,
+                96,
+                18,
+                Component.translatable("gui.listpulse.ping_format_label")
+        );
+        this.pingFormatBox.setValue(ListPulseClientConfig.pingTextFormat);
+        this.addRenderableWidget(this.pingFormatBox);
+
+        this.pingColorBox = new EditBox(
+                this.font,
+                center - 48,
+                204,
+                96,
+                18,
+                Component.translatable("gui.listpulse.ping_color_label")
+        );
+        this.pingColorBox.setValue(ListPulseClientConfig.pingTextColorHex);
+        this.addRenderableWidget(this.pingColorBox);
+
+        this.addRenderableWidget(Button.builder(
+                Component.translatable("gui.listpulse.save_client"),
+                button -> saveClientFields()
+        ).bounds(center + 54, 203, 96, 20).build());
+
         refreshToggleLabels();
     }
 
-    private void addCommandButton(int x, int y, String label, String command) {
+    private void addCommandButton(int x, int y, String langKey, String command, int width) {
         this.addRenderableWidget(Button.builder(
-                Component.literal(label),
+                Component.translatable(langKey),
                 button -> sendCommand(command)
-        ).bounds(x, y, 90, 20).build());
+        ).bounds(x, y, width, 20).build());
     }
 
     private void sendCommand(String command) {
@@ -99,15 +142,46 @@ public final class ListPulseConfigScreen extends Screen {
         refreshToggleLabels();
     }
 
+    private void togglePingAutoColor() {
+        ListPulseClientConfig.setPingTextAutoColor(!ListPulseClientConfig.pingTextAutoColor);
+        refreshToggleLabels();
+    }
+
+    private void saveClientFields() {
+        if (!ListPulseClientConfig.setPingTextFormat(this.pingFormatBox.getValue())) {
+            this.statusFeedback = Component.translatable("gui.listpulse.invalid_format");
+            this.statusFeedbackColor = 0xFF5555;
+            return;
+        }
+        if (!ListPulseClientConfig.setPingTextColor(this.pingColorBox.getValue())) {
+            this.statusFeedback = Component.translatable("gui.listpulse.invalid_color");
+            this.statusFeedbackColor = 0xFF5555;
+            return;
+        }
+        this.pingColorBox.setValue(ListPulseClientConfig.pingTextColorHex);
+        this.statusFeedback = Component.translatable("gui.listpulse.saved_client");
+        this.statusFeedbackColor = 0x55FF55;
+    }
+
     private void refreshToggleLabels() {
+        Component on = Component.translatable("gui.listpulse.on");
+        Component off = Component.translatable("gui.listpulse.off");
         if (this.pingTextButton != null) {
-            this.pingTextButton.setMessage(Component.literal(
-                    "Ping文字: " + (ListPulseClientConfig.pingTextEnabled ? "开" : "关")
+            this.pingTextButton.setMessage(Component.translatable(
+                    "gui.listpulse.ping_text",
+                    ListPulseClientConfig.pingTextEnabled ? on : off
             ));
         }
         if (this.pingBarsButton != null) {
-            this.pingBarsButton.setMessage(Component.literal(
-                    "Ping信号格: " + (ListPulseClientConfig.showPingBars ? "开" : "关")
+            this.pingBarsButton.setMessage(Component.translatable(
+                    "gui.listpulse.ping_bars",
+                    ListPulseClientConfig.showPingBars ? on : off
+            ));
+        }
+        if (this.pingAutoColorButton != null) {
+            this.pingAutoColorButton.setMessage(Component.translatable(
+                    "gui.listpulse.ping_auto_color",
+                    ListPulseClientConfig.pingTextAutoColor ? on : off
             ));
         }
     }
@@ -117,23 +191,30 @@ public final class ListPulseConfigScreen extends Screen {
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
 
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFF);
+        int center = this.width / 2;
+        graphics.drawCenteredString(this.font, this.title, center, 12, 0xFFFFFF);
         graphics.drawString(
                 this.font,
-                "页脚/计分板/主动探测为个人设置；Ping文字/信号格仅本地客户端配置",
-                20,
-                this.height - 30,
+                Component.translatable("gui.listpulse.ping_format_label"),
+                center - 150,
+                193,
                 0xA0A0A0
         );
         graphics.drawString(
                 this.font,
-                "本地: pingText=" + ListPulseClientConfig.pingTextEnabled
-                        + " | bars=" + ListPulseClientConfig.showPingBars
-                        + " | format=" + ListPulseClientConfig.pingTextFormat
-                        + " | common.enabled=" + ListPulseConfig.enabled
-                        + " | activePing=" + ListPulseConfig.activePing,
-                20,
-                this.height - 16,
+                Component.translatable("gui.listpulse.ping_color_label"),
+                center - 48,
+                193,
+                0xA0A0A0
+        );
+        if (!this.statusFeedback.getString().isEmpty()) {
+            graphics.drawCenteredString(this.font, this.statusFeedback, center, 228, this.statusFeedbackColor);
+        }
+        graphics.drawCenteredString(
+                this.font,
+                Component.translatable("gui.listpulse.footer_hint"),
+                center,
+                this.height - 18,
                 0xA0A0A0
         );
     }

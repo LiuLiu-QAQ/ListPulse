@@ -11,7 +11,7 @@ public final class LeaderboardSettingsScreen extends Screen {
     private final Screen parent;
 
     public LeaderboardSettingsScreen(Screen parent) {
-        super(Component.literal("ListPulse 榜单设置"));
+        super(Component.translatable("gui.listpulse.leaderboard.title"));
         this.parent = parent;
     }
 
@@ -21,6 +21,9 @@ public final class LeaderboardSettingsScreen extends Screen {
         int startY = 42;
         int index = 0;
         for (LeaderboardType type : LeaderboardType.values()) {
+            if (!type.enabled()) {
+                continue;
+            }
             int column = index % 3;
             int row = index / 3;
             int x = center - 225 + column * 150;
@@ -36,15 +39,15 @@ public final class LeaderboardSettingsScreen extends Screen {
 
         int controlsY = startY + ((index + 2) / 3) * 24 + 12;
         this.addRenderableWidget(Button.builder(
-                Component.literal("排名数字: 开"),
+                Component.translatable("gui.listpulse.leaderboard.ranks_on"),
                 button -> sendCommand("/listpulse ranks on")
         ).bounds(center - 150, controlsY, 100, 20).build());
         this.addRenderableWidget(Button.builder(
-                Component.literal("排名数字: 关"),
+                Component.translatable("gui.listpulse.leaderboard.ranks_off"),
                 button -> sendCommand("/listpulse ranks off")
         ).bounds(center - 45, controlsY, 100, 20).build());
         this.addRenderableWidget(Button.builder(
-                Component.literal("关闭"),
+                Component.translatable("gui.listpulse.close"),
                 button -> this.onClose()
         ).bounds(center + 60, controlsY, 90, 20).build());
     }
@@ -62,10 +65,10 @@ public final class LeaderboardSettingsScreen extends Screen {
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFF);
-        graphics.drawString(
+        graphics.drawCenteredString(
                 this.font,
-                "右侧计分板使用服务端原版样式；点击榜单切换，排名设置会持久化",
-                20,
+                Component.translatable("gui.listpulse.leaderboard.hint"),
+                this.width / 2,
                 this.height - 16,
                 0xA0A0A0
         );
@@ -82,5 +85,4 @@ public final class LeaderboardSettingsScreen extends Screen {
     public boolean isPauseScreen() {
         return false;
     }
-
 }

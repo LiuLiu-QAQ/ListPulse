@@ -72,6 +72,13 @@ public final class PingService {
         PENDING.remove(player.getUUID());
     }
 
+    public static void onServerStopping() {
+        PENDING.clear();
+        probeTicks = 0;
+        broadcastTicks = 0;
+        dirty = false;
+    }
+
     private static void broadcastLatency(MinecraftServer server) {
         if (server.getPlayerList().getPlayers().isEmpty()) {
             return;
