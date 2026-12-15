@@ -102,6 +102,7 @@ All notable changes to ListPulse are documented here.
 - Preserved existing scoreboard team prefix/suffix when coloring Tab player names (`colorTabNames` config).
 - Improved `LeaderboardTracker` with `EventPriority.LOWEST`, canceled-event filtering, cached fake-player reflection, and throttled dirty marking.
 - `/listpulse reload` now immediately refreshes footers, sidebars and Tab names for all online players.
+- Relicensed ListPulse under GNU General Public License v3.0 (`GPL-3.0`).
 - Removed unused legacy `BoardService`, `BoardEntry`, `sidebarTitle`, and duplicate player `boardEnabled` fields.
 
 ---
@@ -202,4 +203,5 @@ All notable changes to ListPulse are documented here.
 - Tab 名字染色新增 `colorTabNames` 开关，并保留玩家原有队伍前后缀。
 - 优化 `LeaderboardTracker`：使用 `EventPriority.LOWEST`、过滤已取消事件、缓存假人反射查询、节流标脏。
 - `/listpulse reload` 改为立即刷新全服玩家的页脚、侧边栏和 Tab 名字。
+- 项目开源协议切换为 GNU General Public License v3.0（`GPL-3.0`）。
 - 清理历史遗留死代码（`BoardService`、`BoardEntry`）及冗余配置字段。

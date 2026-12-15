@@ -1,5 +1,9 @@
 # ListPulse
 
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-green.svg)](https://www.minecraft.net/)
+[![Forge](https://img.shields.io/badge/Forge-47.4.0+-orange.svg)](https://files.minecraftforge.net/)
+
 **English** | [中文](#列表脉搏中文翻译)
 
 ListPulse is a Forge 1.20.1 mod for server-side Tab metrics and a clean-room
@@ -323,7 +327,7 @@ Do not upload `build/`, `run/`, `.gradle/`, `.analysis/`, `*.jar.old`,
 
 ## License
 
-ListPulse-specific source and binaries are currently All Rights Reserved; see
+ListPulse is licensed under the GNU General Public License v3.0 (GPL-3.0); see
 [LICENSE](LICENSE). The Forge MDK license notice is kept separately in
 [LICENSE-FORGE.txt](LICENSE-FORGE.txt).
 
@@ -625,8 +629,9 @@ ListPulse-Forge-1.20.1-1.0.0.jar
 
 ## 许可证
 
-ListPulse 自身源码和二进制当前为 All Rights Reserved，见 [LICENSE](LICENSE)。
-Forge MDK 的许可证文本单独保留在 [LICENSE-FORGE.txt](LICENSE-FORGE.txt)。
+ListPulse 遵循 GNU General Public License v3.0（GPL-3.0）开源协议，详见
+[LICENSE](LICENSE)。Forge MDK 的许可证文本单独保留在
+[LICENSE-FORGE.txt](LICENSE-FORGE.txt)。
 
 ## 更新日志
 
